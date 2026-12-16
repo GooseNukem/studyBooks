@@ -79,3 +79,7 @@ Copy-Item site\index.html, site\lessons.json ..\GooseNukemDotDev\public\pythonst
 ## Contributing
 
 Pull requests are turned off. Fork it and make it your own.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
