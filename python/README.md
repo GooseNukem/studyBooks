@@ -4,8 +4,6 @@ An interactive Python study book. On each page you predict what a short snippet 
 
 30 chapters and 168 pages: built-in types and their methods, names and copies, method gotchas, comprehensions, closures, scope, arguments, decorators, recursion, stacks and queues, linked lists, binary search trees, red-black trees, P vs NP, hash tables, tries, graphs, classes, object types and their methods, enums, errors, file handling, web requests, secrets, versioning, testing, OOP vs functional style, pattern matching, type hints and generators.
 
-**Live copy:** https://goosenukem.dev/pythonstudybook/
-
 Every diagram and every printed line comes from running the code in real Python. The page replays what that run recorded, so nothing runs in your browser except the drawing.
 
 ## Files
@@ -14,18 +12,19 @@ Every diagram and every printed line comes from running the code in real Python.
 |---|---|
 | `src/lessons.py` | All lesson content: chapters, code, questions, answers, explanations, per-line notes |
 | `src/trace.py` | Runs every snippet with `sys.settrace`, records names, objects and output after each line, and checks the answers |
-| `site/index.html` | The page. It loads `lessons.json` and draws the diagrams as SVG. No libraries |
-| `site/lessons.json` | Built by `trace.py`. Not committed: build it, or download it from a workflow run |
+| `../site/index.html` | The page, shared by all three books. `?lang=python` loads `python/lessons.json` and draws the diagrams as SVG. No libraries |
+| `../site/python/lessons.json` | Built by `trace.py`. Not committed: build it, or download it from a workflow run |
 | `requirements.txt` | Pinned libraries for the Web requests chapter, so every build matches |
-| `.github/workflows/check.yml` | Builds and checks the lessons on every push |
+| `../.github/workflows/check.yml` | Builds and checks all three books on every push |
 
 ## Build
 
 Needs Python 3.12. Other versions word some error messages differently and step through comprehensions differently, so answers can stop matching.
 
 ```powershell
+# from the python folder
 python -m pip install -r requirements.txt
-python -I src/trace.py site/lessons.json
+python -I src/trace.py ../site/python/lessons.json
 ```
 
 The build prints each page's step count. It stops, and writes nothing, if:
@@ -35,8 +34,10 @@ The build prints each page's step count. It stops, and writes nothing, if:
 
 To view it, serve the `site` folder over http. Opened straight from disk, the browser blocks the page from loading `lessons.json`.
 
+From the repository root, then open http://127.0.0.1:8765/?lang=python:
+
 ```powershell
-python -m http.server 8765 --directory site
+python -m http.server 8765 --bind 127.0.0.1 --directory site
 ```
 
 ## Add or change a lesson
@@ -58,28 +59,10 @@ python -m http.server 8765 --directory site
 - Web lessons never send a request: they use `prepare()`, hand-built `Response` objects and raised exceptions.
 - Stamps (progress) are saved in the browser's local storage, per site and per device.
 
-## Hosting (decision record)
+## Hosting
 
-**Current setup, chosen 2026-12-16:** the workflow only *checks*. Hosting is a manual copy.
-
-1. A push to this repo runs `check.yml`: it builds `site/lessons.json` and fails on a wrong answer or a leak. The built `site/` folder is kept as a workflow artifact for 30 days.
-2. To update the live copy, build locally (or download the `site` artifact from a green run), then copy `site/index.html` and `site/lessons.json` into the website repository at `public/pythonstudybook/`, commit and push. The website's own workflow deploys every push to its `main`.
-
-```powershell
-Copy-Item site\index.html, site\lessons.json ..\GooseNukemDotDev\public\pythonstudybook\
-```
-
-**Options considered and not chosen:**
-
-- **The website builds the book:** the website's deploy workflow downloads this public repo and runs the build. Fully automatic and needs no secrets, but a broken lesson would block the whole site's deploy, and it means editing the Azure-generated workflow.
-- **This repo pushes to the website:** this workflow commits the built files into the website repo. Fully automatic, but needs a GitHub token with write access to the website repo, stored as a secret.
-
-**If you change this:** update this section, the `Copy-Item` line above, and the website repo's README (section 3.7) and DESIGN.md, which describe the same copy.
-
-## Contributing
-
-Pull requests are turned off. Fork it and make it your own.
+See the [repository README](../README.md#hosting).
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](../LICENSE).

@@ -551,6 +551,7 @@ def main(out_path):
     if leaked:
         print("\nENVIRONMENT VALUES FOUND IN OUTPUT (not written): " + ", ".join(leaked))
         sys.exit(1)
+    Path(out_path).parent.mkdir(parents=True, exist_ok=True)  # site/<lang>/ is not in git
     Path(out_path).write_text(text, encoding="utf-8")
     print(f"\nwrote {out_path}: {len(book)} chapters, {sum(len(c['pages']) for c in book)} pages, "
           f"{Path(out_path).stat().st_size // 1024} KB")

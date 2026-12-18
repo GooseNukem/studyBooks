@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Python line by line</title>
-<meta name="claude:search" content="An interactive Python study book: 20 chapters and 74 short pages on names and copies, methods, comprehensions, closures, scope, arguments, decorators, recursion, stacks and queues, linked lists, trees, hash tables, tries, graphs, classes, enums, errors, pattern matching, type hints and generators. On each page you predict what the code does, run it line by line while a memory diagram of call frames, names and arrows updates, then lift a flap for the explanation and earn a stamp. Deep navy pages with sky-blue arrows, like a guided Python Tutor workbook.">
+<title>Line by line</title>
+<meta name="claude:search" content="Interactive study books for Python, Go and C. On each page you predict what a short program does, run it line by line while a memory diagram of call frames, objects, heap blocks and pointers updates, then lift a flap for the explanation and earn a stamp. Every diagram comes from really running the code.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600&family=JetBrains+Mono:wght@400;600&display=swap">
 <style>
@@ -102,17 +102,29 @@ pre.code,code,svg text,.choices button{font-variant-ligatures:none}
 </style>
 </head>
 <body>
-<div id="app"><header class="band"><div class="wrap"><h1>Python line by line</h1><p id="load">Loading the lessons…</p></div></header></div>
-<footer class="band" style="padding-top:0"><div class="wrap">Stamps are saved in this browser only. Pink stamp: you called it. Blue stamp: you learned it. Every diagram and output comes from running the code in real Python. <a href="https://github.com/GooseNukem/pythonStudyBook">Source on GitHub</a>.</div></footer>
+<div id="app"><header class="band"><div class="wrap"><h1>Line by line</h1><p id="load">Loading the lessons…</p></div></header></div>
+<footer class="band" style="padding-top:0"><div class="wrap" id="foot">Stamps are saved in this browser only. Pink stamp: you called it. Blue stamp: you learned it. <a href="https://github.com/GooseNukem/studyBooks">Source on GitHub</a>.</div></footer>
 <script>
 {
-const KEY='py-study-v2';
-let store={stamps:{},last:null};
-try{store=Object.assign(store,JSON.parse(localStorage.getItem(KEY))||{});
+// One page for every book: ?lang= picks the book; no lang shows the picker. Keys stay the same as the old
+// single-language pages, so stamps saved there carry over.
+const LANGS={
+  python:{name:'Python',key:'py-study-v2',how:'running the code in real Python',
+    about:'Names and arrows, built-in types, closures, data structures, classes, files, web requests and testing.'},
+  go:{name:'Go',key:'go-study-v1',how:'compiling the code and stepping through it in a real debugger (Delve)',
+    about:'Zero values, pointers, slices and their backing arrays, maps, methods, interfaces, errors, generics and goroutines.'},
+  c:{name:'C',key:'c-study-v1',how:'compiling the code and stepping through it in a real debugger (gdb)',
+    about:'The stack, pointers, arrays, strings, malloc and free, linked lists, function pointers and the classic traps.'}};
+const lang=new URLSearchParams(location.search).get('lang');
+const LG=Object.hasOwn(LANGS,lang)?LANGS[lang]:null;
+const KEY=LG&&LG.key;
+const load=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){return {}}};
+let store=Object.assign({stamps:{},last:null},KEY?load(KEY):{});
+if(lang==='python')try{
   const old=JSON.parse(localStorage.getItem('py-aliasing-stamps-v1')||'null');
   if(old){for(const k in old)store.stamps['aliasing:'+k]??=old[k];localStorage.removeItem('py-aliasing-stamps-v1');localStorage.setItem(KEY,JSON.stringify(store))}
 }catch(e){}
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}};
+const save=()=>{if(KEY)try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const $=id=>document.getElementById(id);
 let B=[],C=null,cur=0;
@@ -169,7 +181,7 @@ function draw(s){
       g+=`<rect class="bx" x="${cx}" y="${y+HD}" width="${c}" height="${CH}"/>`;
       if(v&&v.r){g+=`<circle class="dot${h?' hot':''}" cx="${cx+c/2}" cy="${y+HD+CH/2}" r="5"/>`;arrow(cx+c/2,y+HD+CH/2,v.r,h)}
       else g+=`<text x="${cx+c/2}" y="${y+HD+CH/2+5}" text-anchor="middle">${esc(v)}</text>`;
-      const k=o.keys?o.keys[j]:(o.kind==='list'||o.kind==='tuple'||o.kind==='deque')?j:null;
+      const k=o.keys?o.keys[j]:(o.kind==='list'||o.kind==='tuple'||o.kind==='deque'||/\[\d+\]/.test(o.kind))?j:null;
       if(k!=null&&k!=='')g+=`<text class="lab" x="${cx+c/2}" y="${y+HD+CH+16}" text-anchor="middle">${esc(k)}</text>`});
     bx+=g+'</g>'});
   return `<svg role="img" aria-label="Memory diagram: call frames with their names on the left, arrows to the objects they point at" width="${W}" height="${Ht}" viewBox="0 0 ${W} ${Ht}"><defs>`+
@@ -183,31 +195,31 @@ const stampCount=()=>Object.keys(store.stamps).length;
 
 function contents(){
   const t=total(),n=stampCount(),L=store.last&&B.find(c=>c.id===store.last.c);
-  document.title='Python line by line';
-  $('app').innerHTML=`<header class="band"><div class="wrap"><h1>Python line by line</h1>
-  <p>Predict what the code does, run it one line at a time while the memory diagram updates, then lift the flap. ${B.length} chapters, ${t} pages, built from a set of Python study notes.</p>
+  document.title=LG.name+' line by line';
+  $('app').innerHTML=`<header class="band"><div class="wrap"><a class="back" href="./">← All languages</a><h1>${LG.name} line by line</h1>
+  <p>Predict what the code does, run it one line at a time while the memory diagram updates, then lift the flap. ${B.length} chapters, ${t} pages, built from a set of ${LG.name} study notes.</p>
   <div class="hero"><div><div class="big">${n}<small>of ${t} pages stamped</small></div><div class="bar" style="margin-top:10px"><i style="width:${t?n/t*100:0}%"></i></div></div>
   <button class="go-btn" id="resume">${L?`Continue: ${esc(L.t)}`:'Start with chapter 1'}</button></div></div></header>
-  <main class="band" style="padding-top:8px"><div class="wrap grid">${B.map((c,ci)=>`<a class="card" href="#${c.id}"><h3>${ci+1}. ${esc(c.t)}${c.new?'<span>New</span>':''}</h3><p>${esc(c.blurb)}</p>
-   <div class="dots">${c.pages.map((_,i)=>`<i class="${store.stamps[c.id+':'+i]||''}"></i>`).join('')}<small>${done(c)} of ${c.pages.length}</small></div>
+  <main class="band" style="padding-top:8px"><div class="wrap grid">${B.map((c,ci)=>`<a class="card" href="#${esc(c.id)}"><h3>${ci+1}. ${esc(c.t)}${c.new?'<span>New</span>':''}</h3><p>${esc(c.blurb)}</p>
+   <div class="dots">${c.pages.map((_,i)=>`<i class="${esc(store.stamps[c.id+':'+i]||'')}"></i>`).join('')}<small>${done(c)} of ${c.pages.length}</small></div>
    <div class="src">Notes: ${c.notes.map(esc).join(', ')}</div></a>`).join('')}</div></main>`;
 }
 
 function chapter(){
   const c=C,p=c.pages[cur],s=ps(c.id,cur),last=p.steps.length-1,fin=s.step===last,sp=s.step>=0?p.steps[s.step]:null,nx=p.steps[s.step+1];
   store.last={c:c.id,p:cur};save();
-  document.title=c.t+' · Python line by line';
+  document.title=c.t+' · '+LG.name+' line by line';
   const lines=p.code.map((x,i)=>{const n=i+1;let k='';
     if(sp&&sp.ln===n)k='now';else if(p.steps.slice(0,s.step).some(z=>z.ln===n))k='done';
     if(k!=='now'&&nx&&nx.ln===n&&!nx.call)k='next';
     return `<div data-n="${n}" class="${k}">${esc(x)||' '}</div>`}).join('');
   const shown=p.steps.slice(0,s.step+1),skip=Math.max(0,shown.length-8);
   const log=(skip?`<div class="what" style="padding-bottom:6px">${skip} earlier step${skip>1?'s':''} hidden.</div>`:'')+shown.slice(skip).map((x,j)=>
-    `<div class="lg${j+skip===s.step?' now':''}"><code><span class="ln">${x.ln}</span>${esc(p.code[x.ln-1].trim())}</code>${x.out?`<div class="res">${esc(x.out)}</div>`:''}${x.note?`<div class="what">${esc(x.note)}</div>`:''}</div>`).join('');
+    `<div class="lg${j+skip===s.step?' now':''}"><code><span class="ln">${Number(x.ln)}</span>${esc(p.code[x.ln-1].trim())}</code>${x.out?`<div class="res">${esc(x.out)}</div>`:''}${x.note?`<div class="what">${esc(x.note)}</div>`:''}</div>`).join('');
   const right=s.pick===p.ans,ci=B.indexOf(c);
   $('app').innerHTML=`<header class="band"><div class="wrap"><a class="back" href="#contents">← All chapters</a>
   <h1>${esc(c.t)}</h1><p>${esc(c.blurb)}</p>
-  <div class="stamps">${c.pages.map((q,i)=>`<button id="pg-${i}" class="${i===cur?'cur ':''}${store.stamps[c.id+':'+i]||''}" aria-label="Page ${i+1}: ${esc(q.t)}" title="${esc(q.t)}">${i+1}</button>`).join('')}<span>${done(c)} of ${c.pages.length} stamped</span></div></div></header>
+  <div class="stamps">${c.pages.map((q,i)=>`<button id="pg-${i}" class="${i===cur?'cur ':''}${esc(store.stamps[c.id+':'+i]||'')}" aria-label="Page ${i+1}: ${esc(q.t)}" title="${esc(q.t)}">${i+1}</button>`).join('')}<span>${done(c)} of ${c.pages.length} stamped</span></div></div></header>
   <main class="band" style="padding-top:12px"><div class="wrap spread"><section>
   <p class="kick">Page ${cur+1} of ${c.pages.length}</p><h2>${esc(p.t)}</h2><p class="intro">${esc(p.intro)}</p>
   <pre class="code" aria-label="Code">${lines}</pre>
@@ -253,9 +265,21 @@ function act(id){
 document.addEventListener('click',e=>{const b=e.target.closest('button[id]');if(b&&!b.disabled)act(b.id)});
 addEventListener('hashchange',route);
 
-fetch('lessons.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()})
+function picker(){
+  document.title='Line by line';
+  $('app').innerHTML=`<header class="band"><div class="wrap"><h1>Line by line</h1>
+  <p>Pick a language. On each page you predict what a short program does, run it one line at a time while the memory diagram updates, then lift the flap.</p></div></header>
+  <main class="band" style="padding-top:8px"><div class="wrap grid">${Object.entries(LANGS).map(([id,l])=>`<a class="card" href="?lang=${id}"><h3>${l.name}</h3><p>${l.about}</p>
+   <div class="dots"><small>${Object.keys(load(l.key).stamps||{}).length} pages stamped</small></div></a>`).join('')}</div></main>`;
+}
+
+if(!LG)picker();
+else{
+$('foot').insertAdjacentText('afterbegin',`Every diagram and output comes from ${LG.how}. `);
+fetch(lang+'/lessons.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()})
  .then(d=>{B=d;route()})
  .catch(()=>{$('load').textContent='The lessons could not load. Reload the page to try again.'});
+}
 }
 </script>
 </body>
