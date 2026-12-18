@@ -1,0 +1,29 @@
+name: Build and check lessons
+
+# Rebuilds site/lessons.json from src/ on every push and fails if any marked answer
+# doesn't match what Python prints, or if an environment value leaks into the output.
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"   # error messages and comprehension stepping differ between versions
+      - name: Install pinned libraries
+        run: python -m pip install --disable-pip-version-check -r requirements.txt
+      - name: Build lessons and check every answer
+        run: python -I src/trace.py site/lessons.json
+      - name: Upload the built site
+        uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: site/
+          retention-days: 30
