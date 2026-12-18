@@ -1,0 +1,61 @@
+name: Build and check lessons
+
+# Rebuilds every book's site/<lang>/lessons.json on every push. A job fails if a marked answer doesn't
+# match what the program printed, if a note sits on a line that never runs (Go and C), or if an
+# environment value or a build path leaks into the output. Each job keeps its built site as an artifact.
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: python
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"   # error messages and comprehension stepping differ between versions
+      - name: Install pinned libraries
+        run: python -m pip install --disable-pip-version-check -r requirements.txt
+      - name: Build lessons and check every answer
+        run: python -I src/trace.py ../site/python/lessons.json
+      - name: Upload the built site
+        uses: actions/upload-artifact@v4
+        with:
+          name: site-python
+          path: site/
+          retention-days: 30
+
+  # Go and C build inside their pinned toolchain image (go/Dockerfile, c/Dockerfile), with a debugger.
+  debugger:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        lang: [go, c]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false   # the repo is mounted into the container: leave no token in .git
+      - name: Build the toolchain image
+        run: docker build -t ${{ matrix.lang }}studybook ${{ matrix.lang }}
+      - name: Build lessons and check every answer
+        run: >
+          docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/book" -w /book/${{ matrix.lang }}
+          ${{ matrix.lang }}studybook python3 src/trace.py ../site/${{ matrix.lang }}/lessons.json
+      - name: Upload the built site
+        uses: actions/upload-artifact@v4
+        with:
+          name: site-${{ matrix.lang }}
+          path: site/
+          retention-days: 30

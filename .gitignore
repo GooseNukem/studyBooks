@@ -1,0 +1,3 @@
+__pycache__/
+# Built by each book's src/trace.py (locally or by the check workflow). Not committed: the source is the truth.
+site/*/lessons.json
