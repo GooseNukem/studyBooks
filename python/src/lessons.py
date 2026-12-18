@@ -7,6 +7,269 @@ def P(t, intro, code, q, ch, ans, why, notes=None, chk="last"):
 
 
 CHAPTERS = [
+dict(id="builtins", t="Built-in types and their methods", new=True,
+ notes=["Python - Data Types", "Python - Data Type Methods", "Python - Collections and Other Common Types"],
+ blurb="A tour of every built-in type: numbers, None, str, bytes, list, tuple, range, dict, set, plus deque, defaultdict, namedtuple, Decimal and Fraction. The methods you use most, and the trap in each one.",
+ pages=[
+  P("int has no size limit", "Python ints never overflow. Division has a surprise for negative numbers.",
+    """
+    big = 2 ** 70
+    print(big)
+    print(7 // 2, -7 // 2, -7 % 2)
+    """, "What does the last print line show?", ["3 -3 -1", "3 -4 1", "3 -3 1"], 1,
+    "An int grows as big as memory allows, so 2 ** 70 is exact. // rounds down toward minus infinity, not toward zero, so -7 // 2 is -4. % follows: the result takes the sign of the divisor, so -7 % 2 is 1. C and Go round toward zero and give -3 and -1.",
+    {1: "No overflow: an int is as big as it needs to be.", 3: "// rounds down, toward minus infinity."}),
+  P("float is not exact", "A float stores the nearest binary fraction, and round() has its own rule.",
+    """
+    import math
+    print(0.1 + 0.2 == 0.3)
+    print(math.isclose(0.1 + 0.2, 0.3))
+    print(round(2.5), round(3.5))
+    """, "What does the last print line show?", ["3 4", "2 4", "2 3"], 1,
+    "0.1 and 0.2 have no exact binary form, so their sum is 0.30000000000000004. Compare floats with math.isclose. round() uses banker's rounding: a value exactly halfway goes to the even neighbour, so 2.5 becomes 2 and 3.5 becomes 4.",
+    {2: "False: the sum is 0.30000000000000004.", 3: "isclose allows a tiny relative difference.", 4: "Halfway values round to the even number."}),
+  P("complex is built in", "Write j for the imaginary part.",
+    """
+    z = 3 + 4j
+    print(z.real, z.imag, abs(z))
+    print(z.conjugate())
+    """, "What does the first print line show?", ["3 4 5", "3.0 4.0 5.0", "3 4 7"], 1,
+    "A complex number holds two floats, .real and .imag, so they print as 3.0 and 4.0. abs() gives the distance from zero: the square root of 3*3 + 4*4, which is 5.0. conjugate() is a method; real and imag are attributes, with no brackets.",
+    {1: "3 + 4j is one complex value.", 2: "real and imag are floats, so they print with .0."}, chk="first"),
+  P("What counts as false", "if x: asks bool(x). Guess which values are false.",
+    """
+    values = [0, 0.0, "", [], {}, None, "0", [0], " "]
+    flags = [bool(v) for v in values]
+    print(flags)
+    """, "What does the print line show?",
+    ["[False, False, False, False, False, False, True, True, True]",
+     "[False, False, False, False, False, False, False, False, True]",
+     "[False, False, False, False, False, False, False, True, True]"], 0,
+    "Zero of any number type, empty containers and None are false. Everything else is true, including the string '0', a list holding a 0, and a string with one space. To test for None, write x is None, because if x: also fails for 0 and ''.",
+    {2: "bool() on each value: the rule is 'zero, empty or None is false'."}),
+  P("None is one object", "A function with no return statement returns None.",
+    """
+    def find(items, x):
+        for i, v in enumerate(items):
+            if v == x:
+                return i
+
+    r = find([5, 6], 7)
+    print(r, r is None, type(r).__name__)
+    """, "What does the print line show?", ["None True NoneType", "-1 False int", "None True None"], 0,
+    "When a function runs off its end, it returns None. There is only one None object, of type NoneType, so is None is the right test. Unlike str.find, which returns -1, this function signals 'not found' with None.",
+    {6: "The loop ended without a match, so find returned None.", 7: "is checks it is the one None object."}),
+  P("split() and split(' ') differ", "Two calls that look the same.",
+    """
+    s = "a  b "
+    print(s.split())
+    print(s.split(" "))
+    """, "What does the last print line show?", ["['a', 'b']", "['a', '', 'b', '']", "['a', ' ', 'b', ' ']"], 1,
+    "split() with no argument splits on any run of whitespace and drops empty pieces. split(' ') cuts at every single space, so two spaces give an empty string between them, and a trailing space gives one at the end.",
+    {2: "Any run of whitespace is one cut. No empty strings.", 3: "Every space is a cut, so empty strings appear."}),
+  P("find returns -1, index raises", "Two ways to search a string.",
+    """
+    s = "hello"
+    print(s.find("l"), s.find("z"))
+    print(s.index("z"))
+    """, "What happens on line 3?", ["It prints -1", "ValueError: substring not found", "It prints None"], 1,
+    "find() returns the first position, or -1 when the text is missing. index() does the same search but raises ValueError instead. Careful: -1 is a valid index in Python (the last character), so a find() result used unchecked hides the bug.",
+    {2: "find gives 2 for the first 'l', and -1 for no 'z'."}),
+  P("join wants strings", "str.join builds one string from many.",
+    """
+    parts = ["a", "b", "c"]
+    print("-".join(parts))
+    nums = [1, 2, 3]
+    print("-".join(nums))
+    """, "What happens on line 4?", ["It prints 1-2-3", "TypeError: sequence item 0: expected str instance, int found", "It prints [1, 2, 3]"], 1,
+    "join is a method on the separator string, and every item must already be a str. It never converts for you. Write '-'.join(str(n) for n in nums), or '-'.join(map(str, nums)).",
+    {2: "The separator goes between the items, not after the last one."}),
+  P("f-strings format values", "The part after the colon is a format spec.",
+    """
+    pi = 3.14159
+    n = 42
+    big = 1234567
+    print(f"{pi:.2f}|{n:05d}|{'hi':>4}|{big:,}")
+    """, "What does the print line show?", ["3.14|00042|  hi|1,234,567", "3.14159|42|hi|1234567", "3.14|42000|hi  |1.234.567"], 0,
+    ".2f rounds to 2 decimals. 05d pads an int with zeros to width 5. >4 right-aligns in width 4 (< left-aligns, ^ centres). A comma adds thousands separators. The same specs work in format() and str.format().",
+    {4: "Each {value:spec} is formatted on its own, then joined."}),
+  P("str and bytes", "Text is str; what goes over a wire or into a file is bytes.",
+    """
+    s = "café"
+    b = s.encode("utf-8")
+    print(len(s), len(b))
+    print(b[0], b.decode("utf-8") == s)
+    """, "What does the last print line show?", ["c True", "99 True", "b'c' True"], 1,
+    "encode turns characters into bytes; decode turns them back. len(s) counts characters (4) but len(b) counts bytes (5), because é takes two bytes in UTF-8. Indexing bytes gives an int from 0 to 255, here 99, the code for 'c'.",
+    {2: "encode gives a bytes object.", 3: "4 characters, but 5 bytes: é needs two.", 4: "One byte is an int, not a one-letter bytes."}),
+  P("bytearray can change", "bytes is fixed, like str. bytearray is its changeable twin.",
+    """
+    data = bytearray(b"cat")
+    data[0] = ord("b")
+    data.append(ord("s"))
+    frozen = bytes(data)
+    print(frozen)
+    """, "What does the print line show?", ["b'bats'", "bytearray(b'bats')", "b'cats'"], 0,
+    "A bytearray supports item assignment, append and extend, like a list of small ints. Each item is an int, so you assign ord('b'), not 'b'. bytes(data) makes a fixed copy, which prints as b'bats'.",
+    {2: "Change one byte in place.", 3: "append takes one int from 0 to 255.", 4: "A fixed bytes copy."}),
+  P("memoryview shares, it does not copy", "A slice of a memoryview is a window onto the same memory.",
+    """
+    data = bytearray(b"abcdef")
+    view = memoryview(data)[2:4]
+    view[0] = ord("X")
+    print(data)
+    """, "What does the print line show?", ["bytearray(b'abcdef')", "bytearray(b'abXdef')", "bytearray(b'Xbcdef')"], 1,
+    "Slicing a bytearray copies it, but slicing a memoryview does not: view looks at bytes 2 and 3 of data. Writing view[0] writes data[2]. This is how large binary data is processed without copying it.",
+    {2: "view is a window onto data[2:4]. No bytes were copied.", 3: "view[0] is data[2]."}),
+  P("append adds one, extend adds many", "Three ways to add to a list.",
+    """
+    nums = [1, 2]
+    nums.append([3, 4])
+    nums.extend([5, 6])
+    nums.insert(0, 0)
+    print(nums)
+    """, "What does the print line show?", ["[0, 1, 2, [3, 4], 5, 6]", "[0, 1, 2, 3, 4, 5, 6]", "[1, 2, [3, 4], [5, 6], 0]"], 0,
+    "append adds its argument as one item, even if that item is a list. extend adds each item of what you give it. insert(i, x) puts x before position i. All three change the list in place and return None.",
+    {2: "One new item: the whole list [3, 4].", 3: "Two new items: 5 and 6.", 4: "0 goes in front of position 0."}),
+  P("* repeats the arrow, not the list", "A quick 2 by 2 grid that goes wrong.",
+    """
+    grid = [[0] * 2] * 2
+    grid[0][0] = 1
+    print(grid)
+    safe = [[0] * 2 for _ in range(2)]
+    safe[0][0] = 1
+    print(safe)
+    """, "What does the first print line show?", ["[[1, 0], [0, 0]]", "[[1, 0], [1, 0]]", "[[1, 1], [0, 0]]"], 1,
+    "* copies the items of a list, and here the item is an arrow to one inner list. Both rows are the same list, so a change through grid[0] shows in grid[1]. A comprehension builds a new inner list on each pass.",
+    {1: "Two arrows to ONE inner list.", 2: "Both rows point at this one list.", 4: "The comprehension makes two separate inner lists."}, chk="first"),
+  P("sorted with a key", "Capital letters sort before lowercase ones.",
+    """
+    words = ["pear", "Fig", "apple"]
+    print(sorted(words))
+    print(sorted(words, key=str.lower))
+    print(sorted(words, key=len, reverse=True))
+    """, "What does the first print line show?", ["['apple', 'Fig', 'pear']", "['Fig', 'apple', 'pear']", "['pear', 'Fig', 'apple']"], 1,
+    "Strings compare by character code, and every capital letter comes before every lowercase one. key= gives sorted a function to call on each item first: str.lower ignores case, len sorts by length. sorted returns a new list; list.sort sorts in place.",
+    {2: "'F' has a smaller code than 'a', so Fig is first.", 3: "Compare lowercased copies; the originals are returned.", 4: "Longest first."}, chk="first"),
+  P("Tuples unpack", "A tuple is a fixed group of values. Unpacking pulls them apart.",
+    """
+    point = (3, 4)
+    x, y = point
+    x, y = y, x
+    first, *rest = (1, 2, 3, 2)
+    print(x, y, rest, (1, 2, 3, 2).count(2))
+    """, "What does the print line show?", ["4 3 [2, 3, 2] 2", "3 4 (2, 3, 2) 2", "4 3 [2, 3, 2] 1"], 0,
+    "x, y = y, x builds the tuple (y, x) first, then unpacks it, so the swap needs no temporary variable. A starred name collects the rest as a list, even when the source is a tuple. Tuples have only two methods, count and index, because they cannot change.",
+    {2: "Unpacking: the counts must match.", 3: "The right side is built first, so this swaps.", 4: "*rest takes everything left, as a list."}),
+  P("range is lazy", "A range stores start, stop and step, not the numbers.",
+    """
+    r = range(0, 10, 3)
+    print(r, len(r), r[-1], 9 in r)
+    print(list(r))
+    """, "What does the first print line show?", ["range(0, 10, 3) 4 9 True", "[0, 3, 6, 9] 4 9 True", "range(0, 10, 3) 3 9 False"], 0,
+    "range is a sequence that computes its items when asked, so range(10 ** 12) costs no memory. It still supports len, indexing and in, and in is worked out with arithmetic, not a search. list(r) makes the actual numbers.",
+    {1: "Only three numbers are stored: start, stop, step.", 3: "Now the numbers exist, in a list."}, chk="first"),
+  P("Dict views stay live", "keys(), values() and items() are windows onto the dict.",
+    """
+    prices = {"tea": 2}
+    keys = prices.keys()
+    prices["cake"] = 3
+    print(list(keys))
+    print(list(prices.items()))
+    """, "What does the first print line show?", ["['tea']", "['tea', 'cake']", "['cake', 'tea']"], 1,
+    "keys() returns a view, not a copy, so it sees keys added later. Dicts keep insertion order, so 'tea' stays first. items() gives (key, value) tuples, which is what for k, v in d.items() unpacks.",
+    {2: "keys is a view onto prices, not a copy.", 3: "Adding a key: the view sees it too."}, chk="first"),
+  P("Merging dicts: the right side wins", "| merges two dicts; pop takes a default.",
+    """
+    a = {"x": 1, "y": 2}
+    b = {"y": 20, "z": 3}
+    print(a | b)
+    a.update(b)
+    print(a.pop("x"), a.pop("q", 0), a)
+    """, "What does the last print line show?", ["1 0 {'y': 20, 'z': 3}", "1 None {'y': 20, 'z': 3}", "KeyError: 'q'"], 0,
+    "In a | b and a.update(b), a key in both takes b's value. | builds a new dict; update changes a in place. pop(key) removes the key and returns its value, and raises KeyError if it is missing, unless you pass a default.",
+    {3: "A new dict. 'y' takes the value from b.", 4: "update changes a itself.", 5: "pop removes and returns. The default 0 avoids a KeyError."}),
+  P("Don't resize a dict while you loop over it", "Delete the items that are out of stock.",
+    """
+    stock = {"tea": 0, "cake": 2}
+    for item in stock:
+        if stock[item] == 0:
+            del stock[item]
+    """, "What happens?", ["stock is {'cake': 2}", "RuntimeError: dictionary changed size during iteration", "KeyError: 'tea'"], 1,
+    "The loop walks the dict's own entries, so adding or deleting keys under it is not allowed. Loop over a copy of the keys, for item in list(stock), or build a new dict: {k: v for k, v in stock.items() if v}.",
+    {4: "The delete works, but the loop's next step will fail."}),
+  P("{} is a dict, set() is a set", "Sets hold unique items and do set algebra.",
+    """
+    empty = {}
+    s = set()
+    print(type(empty).__name__, type(s).__name__)
+    a = {1, 2, 3}
+    b = {2, 3, 4}
+    print(a & b, a | b, a - b, a ^ b)
+    """, "What does the first print line show?", ["set set", "dict set", "dict dict"], 1,
+    "Empty braces were taken by dicts first, so an empty set is written set(). & is the items in both, | is the items in either, - is the items in a but not b, and ^ is the items in exactly one. The second line prints {2, 3} {1, 2, 3, 4} {1} {1, 4}.",
+    {1: "Empty braces make a dict.", 4: "Braces with items and no colons make a set.", 6: "Set algebra builds new sets."}, chk="first"),
+  P("Remove duplicates, keep the order", "set() removes duplicates but forgets the order.",
+    """
+    nums = [3, 1, 3, 2, 1]
+    print(len(set(nums)))
+    print(list(dict.fromkeys(nums)))
+    """, "What does the last print line show?", ["[1, 2, 3]", "[3, 1, 2]", "[3, 1, 3, 2, 1]"], 1,
+    "A set keeps one of each item but has no order you can rely on. Dict keys are unique and keep insertion order, so dict.fromkeys(nums) keeps the first time each value appears. Membership tests (x in s) on a set or dict are fast, unlike on a list.",
+    {2: "3 unique values.", 3: "The keys of a dict: unique, in first-seen order."}),
+  P("frozenset can be a key", "A set can change, so it can't be a dict key. A frozenset can't change.",
+    """
+    roads = {}
+    roads[frozenset({1, 2})] = "A1"
+    print(roads[frozenset({2, 1})])
+    roads[{3, 4}] = "B7"
+    """, "What happens on line 4?", ["roads gets a second key", "TypeError: unhashable type: 'set'", "KeyError: {3, 4}"], 1,
+    "Dict keys must be hashable, which means they cannot change. frozenset is the fixed version of set, so it works as a key, and {1, 2} equals {2, 1}, so the lookup on line 3 finds 'A1'. A road between towns 1 and 2 has no direction, which is why a frozenset fits.",
+    {2: "The key is a frozenset: it can never change.", 3: "Order does not matter: {2, 1} == {1, 2}."}),
+  P("deque keeps the last n", "A deque adds and removes at both ends quickly. maxlen caps its size.",
+    """
+    from collections import deque
+    recent = deque(maxlen=3)
+    for n in range(5):
+        recent.append(n)
+    recent.rotate(1)
+    print(recent)
+    """, "What does the print line show?", ["deque([2, 3, 4], maxlen=3)", "deque([4, 2, 3], maxlen=3)", "deque([0, 1, 2, 3, 4])"], 1,
+    "With maxlen set, a full deque drops an item from the far end on each append, so it keeps the last 3. rotate(1) moves the last item to the front. A deque also has appendleft and popleft, which a list does slowly, because a list must shift every item.",
+    {4: ["", "", "Now it is full: 3 items.", "Full, so appending 3 drops 0 from the left.", "Appending 4 drops 1."], 5: "rotate(1): the last item moves to the front."}),
+  P("defaultdict makes missing keys", "Group words by first letter, with no 'if key not in d' check.",
+    """
+    from collections import defaultdict
+    groups = defaultdict(list)
+    for word in ["ant", "bee", "ape"]:
+        groups[word[0]].append(word)
+    x = groups["z"]
+    print(dict(groups))
+    """, "What does the print line show?", ["{'a': ['ant', 'ape'], 'b': ['bee']}", "{'a': ['ant', 'ape'], 'b': ['bee'], 'z': []}", "KeyError: 'z'"], 1,
+    "When a key is missing, defaultdict calls the function you gave it (here list) and stores the result. That is handy for grouping, but just reading a missing key adds it too. Use 'z' in groups or groups.get('z') to look without adding.",
+    {4: ["'a' is missing, so a new empty list is made for it.", "'b' is new too.", "'a' exists: append to its list."], 5: "Only a read, but it added 'z' with an empty list."}),
+  P("namedtuple: a tuple with names", "Fields by name or by position.",
+    """
+    from collections import namedtuple
+    Point = namedtuple("Point", "x y")
+    p = Point(3, 4)
+    q = p._replace(x=10)
+    print(p.x + p[1], q)
+    """, "What does the print line show?", ["7 Point(x=10, y=4)", "7 Point(x=3, y=4)", "AttributeError: can't set attribute"], 0,
+    "namedtuple makes a tuple class whose items also have names, and a readable repr. It is still a tuple: it cannot change, it unpacks, and it compares by value. _replace returns a new tuple with some fields changed. For a changeable record, use a dataclass.",
+    {2: "A new class: a tuple with fields x and y.", 4: "A new tuple. p is unchanged."}),
+  P("Decimal and Fraction are exact", "Two number types for when float rounding is not allowed.",
+    """
+    from decimal import Decimal
+    from fractions import Fraction
+    print(Decimal("0.1") + Decimal("0.2"))
+    print(Decimal(0.1) == Decimal("0.1"))
+    print(Fraction(1, 3) + Fraction(1, 6))
+    """, "What do the three print lines show?", ["0.3 / True / 1/2", "0.3 / False / 1/2", "0.30000000000000004 / False / 0.5"], 1,
+    "Decimal does base-10 arithmetic, which is what money needs. Build it from a string: Decimal(0.1) copies the float's binary error exactly, so it is not equal to Decimal('0.1'). Fraction keeps an exact numerator and denominator.",
+    {3: "Exact decimal arithmetic: 0.3.", 4: "The float 0.1 is really 0.1000000000000000055..., and Decimal keeps all of it.", 5: "1/3 + 1/6 is exactly 1/2."}, chk="all"),
+ ]),
+
 dict(id="aliasing", t="Names, aliasing and copies", notes=["Python - Data Types"],
  blurb="A variable is a name tied to an object by an arrow. What b = a really does, and how copies differ.",
  pages=[
@@ -912,6 +1175,118 @@ dict(id="classes", t="Classes and instances", notes=["Python - Classes"],
     """, "What does the print line show?", ["True", "False", "AttributeError"], 1,
     "B's __init__ replaces A's. Unless it calls super().__init__(), A's setup never runs, so b has y but no x.",
     {6: "Only y is set. A.__init__ never runs."}),
+ ]),
+
+dict(id="types", t="Object types and their methods", notes=["Python - Object Types and Methods"], new=True,
+ blurb="Every value is an object with a type, and its methods live on that type. How methods bind, how operators call them, and how to add your own.",
+ pages=[
+  P("Every value has a type", "bool is a kind of int. Watch what isinstance says.",
+    """
+    kinds = [type(x).__name__ for x in (3, 2.5, "hi", [1], None)]
+    print(kinds)
+    print(isinstance(True, int), True + True)
+    """, "What does the last print line show?", ["False 2", "True 2", "True TrueTrue"], 1,
+    "type(x) gives the class of any value, even 3 and None. bool is a subclass of int, so True is an int equal to 1, and True + True is 2. isinstance checks the whole family tree; type(x) is int checks one exact class.",
+    {1: "Every value is an object, and type() tells you its class.", 3: "bool inherits from int, so isinstance says yes."}, chk="last"),
+  P("A method is a function on the class", "Two ways to call the same method.",
+    """
+    s = "hi"
+    up = s.upper
+    print(str.upper(s), up())
+    """, "What does the print line show?", ["HI HI", "hi HI", "TypeError: upper() missing an argument"], 0,
+    "Methods are functions stored on the class. s.upper looks up str.upper and binds s to it as self, giving a bound method you can keep and call later. str.upper(s) passes self by hand. Go's method values and C's push(&s, 1) are the same idea.",
+    {2: "up is a bound method: str.upper with s already filled in as self."}),
+  P("Some methods change, some return", "list methods and str methods behave differently.",
+    """
+    nums = [3, 1, 2]
+    word = "go"
+    r1 = nums.sort()
+    r2 = word.upper()
+    print(nums, r1, word, r2)
+    """, "What does the print line show?", ["[1, 2, 3] None go GO", "[3, 1, 2] [1, 2, 3] GO GO", "[1, 2, 3] None GO GO"], 0,
+    "Methods of mutable types (list, dict, set) usually change the object in place and return None. Methods of immutable types (str, int, tuple) can't change the object, so they return a new one. If a method returns None, it probably changed something.",
+    {3: "sort changes the list in place and returns None.", 4: "Strings can't change: upper returns a new string."}),
+  P("Operators call dunder methods", "a + b calls a.__add__(b).",
+    """
+    class Vec:
+        def __init__(self, x, y):
+            self.x, self.y = x, y
+        def __add__(self, other):
+            return Vec(self.x + other.x, self.y + other.y)
+        def __repr__(self):
+            return f"Vec({self.x}, {self.y})"
+    v = Vec(1, 2) + Vec(3, 4)
+    print(v)
+    """, "What does print(v) show?", ["Vec(4, 6)", "<__main__.Vec object at 0x...>", "TypeError: unsupported operand"], 0,
+    "Python turns operators into method calls: + calls __add__, == calls __eq__, len() calls __len__, print calls __str__ (or __repr__ if there is no __str__). Defining them makes your type work with the built-in syntax. Go has no operator overloading; it uses named methods such as String() instead.",
+    {8: "+ becomes Vec(1, 2).__add__(Vec(3, 4))."}),
+  P("__len__ decides truthiness", "An object with no __bool__ is false when its length is 0.",
+    """
+    class Queue:
+        def __init__(self):
+            self.items = []
+        def __len__(self):
+            return len(self.items)
+    q = Queue()
+    print("empty" if not q else "has items")
+    """, "What does the print line show?", ["empty", "has items", "TypeError"], 0,
+    "if q asks q.__bool__(); with no __bool__, Python uses __len__ and treats 0 as false. That is why empty lists, strings and dicts are false. Without either method, every object is true.",
+    {7: "not q calls len(q), which is 0, so q counts as false."}),
+  P("Subclass a built-in type", "Add a method to str by subclassing it. Then use +.",
+    """
+    class Shout(str):
+        def loud(self):
+            return self.upper() + "!"
+    s = Shout("hi")
+    t = s + " there"
+    print(s.loud(), type(t).__name__)
+    """, "What does the print line show?", ["HI! Shout", "HI! str", "AttributeError: 'str' object has no attribute 'loud'"], 1,
+    "You can't add methods to str itself, but a subclass can. The catch: str's own methods and operators return plain str, so t has lost the loud method. Go handles this with a named type (type Shout string), and C with plain functions.",
+    {4: "s is a Shout: a str with one extra method.", 5: "str.__add__ returns a plain str, not a Shout."}),
+  P("classmethod builds objects", "An alternative constructor that parses text.",
+    """
+    class Date:
+        def __init__(self, y, m, d):
+            self.y, self.m, self.d = y, m, d
+        @classmethod
+        def parse(cls, text):
+            y, m, d = map(int, text.split("-"))
+            return cls(y, m, d)
+    d = Date.parse("2024-02-29")
+    print(d.m, type(d).__name__)
+    """, "What does the print line show?", ["2 Date", "02 Date", "2 str"], 0,
+    "A classmethod gets the class as its first argument (cls) instead of an instance. It is the usual way to offer extra constructors, like dict.fromkeys or datetime.fromisoformat. Because it uses cls, a subclass calling parse gets a subclass object.",
+    {5: "cls is the Date class itself.", 7: "cls(y, m, d) calls Date(...)."}),
+  P("@property looks like a field", "area is a method, used without brackets.",
+    """
+    class Square:
+        def __init__(self, side):
+            self.side = side
+        @property
+        def area(self):
+            return self.side ** 2
+    sq = Square(3)
+    sq.side = 4
+    print(sq.area)
+    """, "What does print(sq.area) show?", ["9", "16", "<bound method Square.area>"], 1,
+    "@property runs the method each time the attribute is read, so area is always up to date with side. It lets a class start with a plain attribute and switch to a computed one later without changing callers. Go and C have no properties: you call a method or function.",
+    {8: "side changes. area is not stored, so nothing else needs updating.", 6: "Runs on each read of sq.area: 4 ** 2."}),
+  P("Duck typing", "total works with anything that has the right method.",
+    """
+    class Wallet:
+        def __init__(self, cash):
+            self.cash = cash
+        def value(self):
+            return self.cash
+    class Stock:
+        def value(self):
+            return 40
+    def total(things):
+        return sum(t.value() for t in things)
+    print(total([Wallet(10), Stock()]))
+    """, "What does the print line show?", ["50", "TypeError: Stock is not a Wallet", "10"], 0,
+    "Python never checks types before a call: if it has a value() method, it works ('if it quacks like a duck'). Go's interfaces are the compile-time version of this: any type with the right methods fits, without declaring it. typing.Protocol lets a type checker see the same rule.",
+    {11: "total calls value() on each item, whatever its class."}),
  ]),
 
 dict(id="enums", t="Enums", notes=["Python - Enums"],

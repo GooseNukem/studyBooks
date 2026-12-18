@@ -132,7 +132,8 @@ def trace_page(src, notes):
                     if n.startswith("_"):
                         continue
                     keys.append(n)
-                    items.append("method" if isinstance(v, (types.FunctionType, classmethod, staticmethod, property)) else val(v, objs))
+                    items.append("method" if isinstance(v, (types.FunctionType, classmethod, staticmethod, property))
+                                 else "field" if type(v).__name__ == "_tuplegetter" else val(v, objs))  # namedtuple fields
                 if not items:
                     items, keys = ["no class attributes"], None
         elif inspect.isgenerator(o):
@@ -175,6 +176,8 @@ def trace_page(src, notes):
             r = repr(o)
             if isinstance(o, (types.MethodDescriptorType, types.BuiltinFunctionType)):
                 kind, r = "built-in", o.__qualname__  # e.g. str.title
+            elif isinstance(o, memoryview):
+                kind, r = f"memoryview of {type(o.obj).__name__}", repr(o.tobytes())  # the bytes it can see, no address
             items = ["object"] if " at 0x" in r else [r if len(r) <= 28 else r[:25] + "..."]  # never show addresses
         e.update(kind=kind, items=items)
         if keys is not None:
@@ -203,7 +206,7 @@ def trace_page(src, notes):
         return frames, objs
 
     def record(frame, line, extra=None, call=None):
-        frames, objs = snapshot(frame, extra)
+        frames, objs = snapshot(frame, None if extra == "raise" else extra)  # "raise" is a marker, not a (name, value) pair
         ojs = {k: json.dumps(v, sort_keys=True) for k, v in objs.items()}
         vjs = {f"{i}:{f['f']}:{n}": json.dumps(v) for i, f in enumerate(frames) for n, v in f["v"]}
         hot = [k for k, s in ojs.items() if prev[0].get(k) != s]

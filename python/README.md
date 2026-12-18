@@ -2,7 +2,7 @@
 
 An interactive Python study book. On each page you predict what a short snippet does, run it one line at a time while a memory diagram (call frames, names, and arrows to objects) updates, then lift a flap for the explanation and earn a stamp.
 
-28 chapters and 132 pages: names and copies, method gotchas, comprehensions, closures, scope, arguments, decorators, recursion, stacks and queues, linked lists, binary search trees, red-black trees, P vs NP, hash tables, tries, graphs, classes, enums, errors, file handling, web requests, secrets, versioning, testing, OOP vs functional style, pattern matching, type hints and generators.
+30 chapters and 168 pages: built-in types and their methods, names and copies, method gotchas, comprehensions, closures, scope, arguments, decorators, recursion, stacks and queues, linked lists, binary search trees, red-black trees, P vs NP, hash tables, tries, graphs, classes, object types and their methods, enums, errors, file handling, web requests, secrets, versioning, testing, OOP vs functional style, pattern matching, type hints and generators.
 
 **Live copy:** https://goosenukem.dev/pythonstudybook/
 
